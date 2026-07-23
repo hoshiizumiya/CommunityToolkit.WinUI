@@ -1,4 +1,4 @@
-namespace XamlToolkit.Labs.WinUI
+﻿namespace XamlToolkit.Labs.WinUI
 {
     /// <summary>
     /// Represents a <see cref="DataTable"/> column.
@@ -32,5 +32,7 @@ namespace XamlToolkit.Labs.WinUI
         /// </summary>
         [noexcept]
         static Microsoft.UI.Xaml.DependencyProperty DesiredWidthProperty{ get; };
+
+        Double ActualColumnWidth{ get; };
     }
 }

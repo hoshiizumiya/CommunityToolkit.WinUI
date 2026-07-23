@@ -1,158 +1,217 @@
-#include "pch.h"
+﻿#include "pch.h"
 #include "winrt_module_imports.h"
 #include "DataColumn.h"
 #if __has_include("DataColumn.g.cpp")
 #include "DataColumn.g.cpp"
 #endif
-#include "../Diagnostics/ToolkitProfilerTracing.h"
 #include "../../XamlToolkit.WinUI/common.h"
 #include "DataTable.h"
 
 namespace winrt::XamlToolkit::Labs::WinUI::implementation
 {
-	winrt::GridLength DataColumn::DesiredWidth() const
-	{
-		return winrt::unbox_value<winrt::GridLength>(GetValue(DesiredWidthProperty()));
-	}
+    winrt::GridLength DataColumn::DesiredWidth() const
+    {
+        return winrt::unbox_value<winrt::GridLength>(GetValue(DesiredWidthProperty()));
+    }
 
-	void DataColumn::DesiredWidth(winrt::GridLength value)
-	{
-		SetValue(DesiredWidthProperty(), winrt::box_value(value));
-	}
+    void DataColumn::DesiredWidth(winrt::GridLength value)
+    {
+        SetValue(DesiredWidthProperty(), winrt::box_value(value));
+    }
 
-	const wil::single_threaded_property<winrt::DependencyProperty> DataColumn::DesiredWidthProperty =
-		winrt::DependencyProperty::Register(
-			L"DesiredWidth",
-			winrt::xaml_typename<winrt::GridLength>(),
-			winrt::xaml_typename<class_type>(),
-			winrt::PropertyMetadata(winrt::box_value(winrt::GridLengthHelper::Auto()), &DataColumn::DesiredWidth_PropertyChanged));
+    const wil::single_threaded_property<winrt::DependencyProperty> DataColumn::DesiredWidthProperty =
+        winrt::DependencyProperty::Register(
+            L"DesiredWidth",
+            winrt::xaml_typename<winrt::GridLength>(), 
+            winrt::xaml_typename<class_type>(),
+            winrt::PropertyMetadata(winrt::box_value(winrt::GridLengthHelper::Auto()), &DataColumn::DesiredWidth_PropertyChanged ));
 
-	bool DataColumn::CanResize() const
-	{
-		return winrt::unbox_value<bool>(GetValue(CanResizeProperty()));
-	}
+    bool DataColumn::CanResize() const
+    {
+        return winrt::unbox_value<bool>(GetValue(CanResizeProperty()));
+    }
 
-	void DataColumn::CanResize(bool value)
-	{
-		SetValue(CanResizeProperty(), winrt::box_value(value));
-	}
+    void DataColumn::CanResize(bool value)
+    {
+        SetValue(CanResizeProperty(), winrt::box_value(value));
+    }
 
-	const wil::single_threaded_property<winrt::DependencyProperty> DataColumn::CanResizeProperty =
-		winrt::DependencyProperty::Register(
-			L"CanResize",
-			winrt::xaml_typename<bool>(),
-			winrt::xaml_typename<class_type>(),
-			winrt::PropertyMetadata(winrt::box_value(false)));
+    const wil::single_threaded_property<winrt::DependencyProperty> DataColumn::CanResizeProperty =
+        winrt::DependencyProperty::Register(
+            L"CanResize",
+            winrt::xaml_typename<bool>(),
+            winrt::xaml_typename<class_type>(),
+            winrt::PropertyMetadata(winrt::box_value(false)));
 
-	DataColumn::DataColumn()
-	{
-		DefaultStyleKey(winrt::box_value(winrt::xaml_typename<class_type>()));
-		Loaded({ this, &DataColumn::DataColumn_Loaded });
-		Unloaded({ this, &DataColumn::DataColumn_Unloaded });
-		XAMLTOOLKIT_TRACE_OBJECT_CREATED(winrt::name_of<class_type>());
-	}
+    DataColumn::DataColumn()
+    {
+        DefaultStyleKey(winrt::box_value(winrt::xaml_typename<class_type>()));
+    }
 
-	DataColumn::~DataColumn()
-	{
-		XAMLTOOLKIT_TRACE_OBJECT_DESTROYED(winrt::name_of<class_type>());
-	}
+    winrt::GridLength DataColumn::CurrentWidth() const
+    {
+        return DesiredWidth();
+    }
 
-	winrt::GridLength DataColumn::CurrentWidth() const
-	{
-		return _currentWidth;
-	}
+    double DataColumn::ActualColumnWidth() const
+    {
+        return _actualColumnWidth;
+    }
 
-	void DataColumn::OnApplyTemplate()
-	{
-		DetachColumnSizer();
+    void DataColumn::SetCurrentWidth(double value)
+    {
+        // A user resize resolves Auto/Star columns to pixels. Write that result
+        // back to the dependency property so XAML, bindings, persistence, and
+        // the layout engine all observe the same authoritative value.
+        _isInternalResizeUpdate = true;
+        try
+        {
+            DesiredWidth(GridLengthHelper::FromPixels(value));
+        }
+        catch (...)
+        {
+            _isInternalResizeUpdate = false;
+            throw;
+        }
+        _isInternalResizeUpdate = false;
+    }
 
-		_columnSizer = GetTemplateChild(PartColumnSizer).try_as<winrt::XamlToolkit::WinUI::Controls::ContentSizer>();
+    void DataColumn::SetActualColumnWidth(double value)
+    {
+        _actualColumnWidth = value;
+    }
 
-		AttachColumnSizer();
+    void DataColumn::OnApplyTemplate()
+    {
+        if (_columnSizer)
+        {
+            _columnSizer.TargetControl(nullptr);
+            _columnSizerManipulationStartedRevoker.revoke();
+            _columnSizerManipulationDeltaRevoker.revoke();
+            _columnSizerManipulationCompletedRevoker.revoke();
+        }
 
-		// Get DataTable parent weak reference for when we manipulate columns.
-		if (auto parent = winrt::XamlToolkit::WinUI::DependencyObjectEx::FindAscendant<winrt::XamlToolkit::Labs::WinUI::DataTable>(*this))
-		{
-			_parent = winrt::make_weak(parent);
-		}
+        _columnSizer = GetTemplateChild(PartColumnSizer).try_as<winrt::XamlToolkit::WinUI::Controls::ContentSizer>();
 
-		base_type::OnApplyTemplate();
-	}
+        if (_columnSizer)
+        {
+            // Keep ContentSizer's native manipulation recognizer, but explicitly
+            // disable its automatic FrameworkElement.Width assignment.
+            _columnSizer.TargetControl(nullptr);
+            _columnSizerManipulationStartedRevoker = _columnSizer.ManipulationStarted(winrt::auto_revoke, { this, &DataColumn::ColumnSizer_ManipulationStarted });
+            _columnSizerManipulationDeltaRevoker = _columnSizer.ManipulationDelta(winrt::auto_revoke, { this, &DataColumn::ColumnSizer_ManipulationDelta });
+            _columnSizerManipulationCompletedRevoker = _columnSizer.ManipulationCompleted(winrt::auto_revoke, { this, &DataColumn::ColumnSizer_ManipulationCompleted });
+        }
 
-	void DataColumn::DataColumn_Loaded([[maybe_unused]] winrt::IInspectable const& sender, [[maybe_unused]] winrt::RoutedEventArgs const& e)
-	{
-		AttachColumnSizer();
-	}
+        // Get DataTable parent weak reference for when we manipulate columns.
+        if (auto parent = winrt::XamlToolkit::WinUI::DependencyObjectEx::FindAscendant<winrt::XamlToolkit::Labs::WinUI::DataTable>(*this))
+        {
+            _parent = winrt::make_weak(parent);
+        }
 
-	void DataColumn::DataColumn_Unloaded([[maybe_unused]] winrt::IInspectable const& sender, [[maybe_unused]] winrt::RoutedEventArgs const& e)
-	{
-		DetachColumnSizer();
-	}
+        base_type::OnApplyTemplate();
+    }
 
-	// The sizer is a template part of this column and its TargetControl is a DependencyProperty, i.e. a
-	// strong reference back to the column. Left alone, the two hold each other and neither is ever
-	// released — the column keeps the whole page alive with it. Detaching on unload breaks that; the
-	// Loaded handler attaches it again so dragging still resizes the column after a reload.
-	void DataColumn::AttachColumnSizer()
-	{
-		if (!_columnSizer)
-		{
-			return;
-		}
+    void DataColumn::ColumnSizer_ManipulationStarted([[maybe_unused]] winrt::Windows::Foundation::IInspectable const& sender, [[maybe_unused]] ManipulationStartedRoutedEventArgs const& e)
+    {
+        auto parent = _parent.get();
+        if (parent == nullptr)
+        {
+            parent = winrt::XamlToolkit::WinUI::DependencyObjectEx::FindAscendant<winrt::XamlToolkit::Labs::WinUI::DataTable>(*this);
+            if (parent != nullptr)
+            {
+                _parent = winrt::make_weak(parent);
+            }
+        }
 
-		_columnSizer.ManipulationDelta(_columnSizerManipulationDeltaToken);
-		_columnSizer.ManipulationCompleted(_columnSizerManipulationCompletedToken);
+        if (parent == nullptr)
+        {
+            return;
+        }
 
-		_columnSizer.TargetControl(*this);
-		_columnSizerManipulationDeltaToken = _columnSizer.ManipulationDelta({ this, &DataColumn::ColumnSizer_ManipulationDelta });
-		_columnSizerManipulationCompletedToken = _columnSizer.ManipulationCompleted({ this, &DataColumn::ColumnSizer_ManipulationCompleted });
-	}
+        auto parentImpl = winrt::get_self<winrt::XamlToolkit::Labs::WinUI::implementation::DataTable>(parent);
+        _resizeStartWidth = parentImpl->BeginColumnResize(*this);
+        _isManipulationResizing = true;
+    }
 
-	void DataColumn::DetachColumnSizer()
-	{
-		if (!_columnSizer)
-		{
-			return;
-		}
+    void DataColumn::ColumnSizer_ManipulationDelta([[maybe_unused]] winrt::Windows::Foundation::IInspectable const& sender, winrt::ManipulationDeltaRoutedEventArgs const& e)
+    {
+        auto parent = _parent.get();
+        if (!_isManipulationResizing || parent == nullptr || _columnSizer == nullptr)
+        {
+            return;
+        }
 
-		_columnSizer.TargetControl(nullptr);
-		_columnSizer.ManipulationDelta(_columnSizerManipulationDeltaToken);
-		_columnSizer.ManipulationCompleted(_columnSizerManipulationCompletedToken);
+        const auto dragIncrement = _columnSizer.DragIncrement();
+        auto horizontalChange = std::trunc(e.Cumulative().Translation.X / dragIncrement) * dragIncrement;
+        if (FlowDirection() == winrt::FlowDirection::RightToLeft)
+        {
+            horizontalChange *= -1;
+        }
 
-		_columnSizerManipulationDeltaToken = {};
-		_columnSizerManipulationCompletedToken = {};
-	}
+        auto width = _resizeStartWidth + horizontalChange;
+        width = std::max<double>(width, MinWidth());
+        if (std::isfinite(MaxWidth()))
+        {
+            width = std::min<double>(width, MaxWidth());
+        }
 
-	void DataColumn::ColumnSizer_ManipulationDelta([[maybe_unused]] winrt::IInspectable const& sender, [[maybe_unused]] winrt::ManipulationDeltaRoutedEventArgs const& e)
-	{
-		ColumnResizedByUserSizer();
-	}
+        const auto currentWidth = DesiredWidth();
+        if (currentWidth.GridUnitType != GridUnitType::Pixel || currentWidth.Value != width)
+        {
+            SetCurrentWidth(width);
+        }
+    }
 
-	void DataColumn::ColumnSizer_ManipulationCompleted([[maybe_unused]] winrt::IInspectable const& sender, [[maybe_unused]] winrt::ManipulationCompletedRoutedEventArgs const& e)
-	{
-		ColumnResizedByUserSizer();
-	}
+    void DataColumn::ColumnSizer_ManipulationCompleted([[maybe_unused]] winrt::Windows::Foundation::IInspectable const& sender, [[maybe_unused]] winrt::ManipulationCompletedRoutedEventArgs const& e)
+    {
+        _isManipulationResizing = false;
 
-	void DataColumn::ColumnResizedByUserSizer()
-	{
-		// Update our internal representation to be our size now as a fixed value.
-		_currentWidth = winrt::GridLengthHelper::FromPixels(ActualWidth());
+        if (auto parent = _parent.get())
+        {
+            // Drag deltas only require arrange. Re-measure once at the end so
+            // header and row content finalize against the persisted pixel width.
+            winrt::get_self<winrt::XamlToolkit::Labs::WinUI::implementation::DataTable>(parent)->ColumnWidthChanged();
+        }
+    }
 
-		// Notify the rest of the table to update
-		if (auto parent = _parent.get())
-		{
-			auto parentImpl = winrt::get_self<winrt::XamlToolkit::Labs::WinUI::implementation::DataTable>(parent);
-			parentImpl->ColumnResized();
-		}
-	}
+    void DataColumn::ApplyDesiredWidth([[maybe_unused]] GridLength const& value)
+    {
+        if (!_isInternalResizeUpdate)
+        {
+            InvalidateMeasure();
+        }
 
-	void DataColumn::DesiredWidth_PropertyChanged(winrt::DependencyObject const& d, [[maybe_unused]] winrt::DependencyPropertyChangedEventArgs const& e)
-	{
-		// If the developer updates the size of the column, update our internal copy
-		if (auto col = d.try_as<winrt::XamlToolkit::Labs::WinUI::DataColumn>())
-		{
-			auto colImpl = winrt::get_self<winrt::XamlToolkit::Labs::WinUI::implementation::DataColumn>(col);
-			colImpl->_currentWidth = col.DesiredWidth();
-		}
-	}
+        auto parent = _parent.get();
+        if (parent == nullptr)
+        {
+            parent = winrt::XamlToolkit::WinUI::DependencyObjectEx::FindAscendant<winrt::XamlToolkit::Labs::WinUI::DataTable>(*this);
+            if (parent == nullptr)
+            {
+                return;
+            }
+
+            _parent = winrt::make_weak(parent);
+        }
+
+        auto parentImpl = winrt::get_self<winrt::XamlToolkit::Labs::WinUI::implementation::DataTable>(parent);
+        if (_isInternalResizeUpdate)
+        {
+            parentImpl->ColumnResized();
+        }
+        else
+        {
+            parentImpl->ColumnWidthChanged();
+        }
+    }
+
+    void DataColumn::DesiredWidth_PropertyChanged(winrt::DependencyObject const& d, [[maybe_unused]] winrt::DependencyPropertyChangedEventArgs const& e)
+    {
+        // The dependency property is the single source of truth. Its callback
+        // only schedules the required layout work.
+        if (auto col = d.try_as<winrt::XamlToolkit::Labs::WinUI::DataColumn>())
+        {
+            winrt::get_self<winrt::XamlToolkit::Labs::WinUI::implementation::DataColumn>(col)->ApplyDesiredWidth(col.DesiredWidth());
+        }
+    }
 }
