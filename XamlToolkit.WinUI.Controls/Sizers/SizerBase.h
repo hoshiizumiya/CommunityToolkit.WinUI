@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "SizerBase.g.h"
 
@@ -24,111 +24,117 @@ namespace winrt
 
 namespace winrt::XamlToolkit::WinUI::Controls::implementation
 {
-	using CursorEnum = Microsoft::UI::Input::InputSystemCursorShape;
+    using CursorEnum = Microsoft::UI::Input::InputSystemCursorShape;
 
-	struct SizerBase : SizerBaseT<SizerBase>
-	{
-		static constexpr auto CommonStates = L"CommonStates";
-		static constexpr auto NormalState = L"Normal";
-		static constexpr auto PointerOverState = L"PointerOver";
-		static constexpr auto PressedState = L"Pressed";
-		static constexpr auto DisabledState = L"Disabled";
-		static constexpr auto OrientationStates = L"OrientationStates";
-		static constexpr auto HorizontalState = L"Horizontal";
-		static constexpr auto VerticalState = L"Vertical";
-		static constexpr auto ThumbVisibilityStates = L"ThumbVisibilityStates";
-		static constexpr auto VisibleState = L"Visible";
-		static constexpr auto CollapsedState = L"Collapsed";
+    struct SizerBase : SizerBaseT<SizerBase>
+    {
+        static constexpr auto CommonStates = L"CommonStates";
+        static constexpr auto NormalState = L"Normal";
+        static constexpr auto PointerOverState = L"PointerOver";
+        static constexpr auto PressedState = L"Pressed";
+        static constexpr auto DisabledState = L"Disabled";
+        static constexpr auto OrientationStates = L"OrientationStates";
+        static constexpr auto HorizontalState = L"Horizontal";
+        static constexpr auto VerticalState = L"Vertical";
+        static constexpr auto ThumbVisibilityStates = L"ThumbVisibilityStates";
+        static constexpr auto VisibleState = L"Visible";
+        static constexpr auto CollapsedState = L"Collapsed";
 
-		SizerBase();
+        SizerBase();
 
-		virtual void OnLoaded([[maybe_unused]] winrt::RoutedEventArgs const& e) {}
+        virtual void OnLoaded([[maybe_unused]] winrt::RoutedEventArgs const& e) {}
 
-		virtual void OnDragStarting() {}
+        virtual void OnDragStarting() {}
 
-		virtual bool OnDragHorizontal([[maybe_unused]] double horizontalChange) { return false; }
+        virtual bool OnDragHorizontal([[maybe_unused]] double horizontalChange) { return false; }
 
-		virtual bool OnDragVertical([[maybe_unused]] double verticalChange) { return false; }
+        virtual bool OnDragVertical([[maybe_unused]] double verticalChange) { return false; }
 
-		void OnApplyTemplate();
+        void OnApplyTemplate();
 
-		void OnKeyDown(winrt::KeyRoutedEventArgs const& e);
+        void OnKeyDown(winrt::KeyRoutedEventArgs const& e);
 
-		void OnManipulationStarting(winrt::ManipulationStartingRoutedEventArgs const& e);
+        void OnManipulationStarting(winrt::ManipulationStartingRoutedEventArgs const& e);
 
-		void OnManipulationDelta(winrt::ManipulationDeltaRoutedEventArgs const& e);
+        void OnManipulationDelta(winrt::ManipulationDeltaRoutedEventArgs const& e);
 
-		void SizerBase_Loaded(winrt::IInspectable const& sender, winrt::RoutedEventArgs const& e);
+        void SizerBase_Loaded(winrt::IInspectable const& sender, winrt::RoutedEventArgs const& e);
 
-		void SizerBase_PointerReleased([[maybe_unused]] winrt::IInspectable const& sender, winrt::PointerRoutedEventArgs const& e);
+        void SizerBase_PointerReleased([[maybe_unused]] winrt::IInspectable const& sender, winrt::PointerRoutedEventArgs const& e);
 
-		void SizerBase_PointerPressed([[maybe_unused]] winrt::IInspectable const& sender, winrt::PointerRoutedEventArgs const& e);
+        void SizerBase_PointerPressed([[maybe_unused]] winrt::IInspectable const& sender, winrt::PointerRoutedEventArgs const& e);
 
-		void SizerBase_PointerExited([[maybe_unused]] winrt::IInspectable const& sender, winrt::PointerRoutedEventArgs const& e);
+        void SizerBase_PointerCanceled([[maybe_unused]] winrt::IInspectable const& sender, winrt::PointerRoutedEventArgs const& e);
 
-		void SizerBase_PointerEntered([[maybe_unused]] winrt::IInspectable const& sender, winrt::PointerRoutedEventArgs const& e);
+        void SizerBase_PointerCaptureLost([[maybe_unused]] winrt::IInspectable const& sender, winrt::PointerRoutedEventArgs const& e);
 
-		void SizerBase_ManipulationCompleted([[maybe_unused]] winrt::IInspectable const& sender, winrt::ManipulationCompletedRoutedEventArgs const& e);
+        void SizerBase_PointerExited([[maybe_unused]] winrt::IInspectable const& sender, winrt::PointerRoutedEventArgs const& e);
 
-		void SizerBase_ManipulationStarted([[maybe_unused]] winrt::IInspectable const& sender, winrt::ManipulationStartedRoutedEventArgs const& e);
+        void SizerBase_PointerEntered([[maybe_unused]] winrt::IInspectable const& sender, winrt::PointerRoutedEventArgs const& e);
 
-		void SizerBase_IsEnabledChanged([[maybe_unused]] winrt::IInspectable const& sender, winrt::DependencyPropertyChangedEventArgs const& e);
+        void SizerBase_ManipulationCompleted([[maybe_unused]] winrt::IInspectable const& sender, winrt::ManipulationCompletedRoutedEventArgs const& e);
 
-		static bool IsValidHeight(winrt::FrameworkElement const& target, double newHeight, double parentActualHeight);
+        void SizerBase_ManipulationStarted([[maybe_unused]] winrt::IInspectable const& sender, winrt::ManipulationStartedRoutedEventArgs const& e);
 
-		static bool IsValidWidth(winrt::FrameworkElement const& target, double newWidth, double parentActualWidth);
+        void SizerBase_IsEnabledChanged([[maybe_unused]] winrt::IInspectable const& sender, winrt::DependencyPropertyChangedEventArgs const& e);
 
-		static void OnOrientationPropertyChanged(winrt::DependencyObject const& d, winrt::DependencyPropertyChangedEventArgs const& e);
+        static bool IsValidHeight(winrt::FrameworkElement const& target, double newHeight, double parentActualHeight);
 
-		static void OnIsThumbVisiblePropertyChanged(winrt::DependencyObject const& d, winrt::DependencyPropertyChangedEventArgs const& e);
+        static bool IsValidWidth(winrt::FrameworkElement const& target, double newWidth, double parentActualWidth);
 
-		CursorEnum Cursor() const { return winrt::unbox_value<CursorEnum>(GetValue(CursorProperty())); }
-		void Cursor(CursorEnum const& value) { SetValue(CursorProperty(), winrt::box_value(value)); }
+        static void OnOrientationPropertyChanged(winrt::DependencyObject const& d, winrt::DependencyPropertyChangedEventArgs const& e);
 
-		static const wil::single_threaded_property<winrt::DependencyProperty> CursorProperty;
+        static void OnIsThumbVisiblePropertyChanged(winrt::DependencyObject const& d, winrt::DependencyPropertyChangedEventArgs const& e);
 
-		double DragIncrement() const { return winrt::unbox_value<double>(GetValue(DragIncrementProperty())); }
-		void DragIncrement(double value) { SetValue(DragIncrementProperty(), winrt::box_value(value)); }
+        CursorEnum Cursor() const { return winrt::unbox_value<CursorEnum>(GetValue(CursorProperty())); }
+        void Cursor(CursorEnum const& value) { SetValue(CursorProperty(), winrt::box_value(value)); }
 
-		static const wil::single_threaded_property<winrt::DependencyProperty> DragIncrementProperty;
+        static const wil::single_threaded_property<winrt::DependencyProperty> CursorProperty;
 
-		double KeyboardIncrement() const { return winrt::unbox_value<double>(GetValue(KeyboardIncrementProperty())); }
-		void KeyboardIncrement(double value) { SetValue(KeyboardIncrementProperty(), winrt::box_value(value)); }
+        double DragIncrement() const { return winrt::unbox_value<double>(GetValue(DragIncrementProperty())); }
+        void DragIncrement(double value) { SetValue(DragIncrementProperty(), winrt::box_value(value)); }
 
-		static const wil::single_threaded_property<winrt::DependencyProperty> KeyboardIncrementProperty;
+        static const wil::single_threaded_property<winrt::DependencyProperty> DragIncrementProperty;
 
-		winrt::Orientation Orientation() const { return winrt::unbox_value<winrt::Orientation>(GetValue(OrientationProperty())); }
-		void Orientation(winrt::Orientation const& value) { SetValue(OrientationProperty(), winrt::box_value(value)); }
+        double KeyboardIncrement() const { return winrt::unbox_value<double>(GetValue(KeyboardIncrementProperty())); }
+        void KeyboardIncrement(double value) { SetValue(KeyboardIncrementProperty(), winrt::box_value(value)); }
 
-		static const wil::single_threaded_property<winrt::DependencyProperty> OrientationProperty;
+        static const wil::single_threaded_property<winrt::DependencyProperty> KeyboardIncrementProperty;
 
-		bool IsThumbVisible() const { return winrt::unbox_value<bool>(GetValue(IsThumbVisibleProperty())); }
-		void IsThumbVisible(bool value) { SetValue(IsThumbVisibleProperty(), winrt::box_value(value)); }
+        winrt::Orientation Orientation() const { return winrt::unbox_value<winrt::Orientation>(GetValue(OrientationProperty())); }
+        void Orientation(winrt::Orientation const& value) { SetValue(OrientationProperty(), winrt::box_value(value)); }
 
-		static const wil::single_threaded_property<winrt::DependencyProperty> IsThumbVisibleProperty;
+        static const wil::single_threaded_property<winrt::DependencyProperty> OrientationProperty;
 
-	private:
-		winrt::event_token _loadedToken;
-		winrt::event_token _pointerEnteredToken;
-		winrt::event_token _pointerExitedToken;
-		winrt::event_token _pointerPressedToken;
-		winrt::event_token _pointerReleasedToken;
-		winrt::event_token _manipulationStartedToken;
-		winrt::event_token _manipulationCompletedToken;
-		winrt::event_token _isEnabledChangedToken;
+        bool IsThumbVisible() const { return winrt::unbox_value<bool>(GetValue(IsThumbVisibleProperty())); }
+        void IsThumbVisible(bool value) { SetValue(IsThumbVisibleProperty(), winrt::box_value(value)); }
 
-		bool _appliedTemplate = false;
+        static const wil::single_threaded_property<winrt::DependencyProperty> IsThumbVisibleProperty;
 
-		// private helper bools for Visual States
-		bool _pressed = false;
-		bool _dragging = false;
-		bool _pointerEntered = false;
-	};
+    private:
+        winrt::FrameworkElement::Loaded_revoker _loadedRevoker;
+        winrt::UIElement::PointerEntered_revoker _pointerEnteredRevoker;
+        winrt::UIElement::PointerExited_revoker _pointerExitedRevoker;
+        winrt::UIElement::PointerPressed_revoker _pointerPressedRevoker;
+        winrt::UIElement::PointerReleased_revoker _pointerReleasedRevoker;
+        winrt::UIElement::PointerCanceled_revoker _pointerCanceledRevoker;
+        winrt::UIElement::PointerCaptureLost_revoker _pointerCaptureLostRevoker;
+        winrt::UIElement::ManipulationStarted_revoker _manipulationStartedRevoker;
+        winrt::UIElement::ManipulationCompleted_revoker _manipulationCompletedRevoker;
+        winrt::Control::IsEnabledChanged_revoker _isEnabledChangedRevoker;
+
+        bool _appliedTemplate = false;
+
+        // private helper bools for Visual States
+        bool _pressed = false;
+        bool _dragging = false;
+        bool _pointerEntered = false;
+    };
 }
 
 namespace winrt::XamlToolkit::WinUI::Controls::factory_implementation
 {
-	struct SizerBase : SizerBaseT<SizerBase, implementation::SizerBase>
-	{
-	};
+    struct SizerBase : SizerBaseT<SizerBase, implementation::SizerBase>
+    {
+    };
 }

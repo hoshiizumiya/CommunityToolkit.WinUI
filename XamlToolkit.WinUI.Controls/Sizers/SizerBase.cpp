@@ -1,4 +1,4 @@
-#include "pch.h"
+﻿#include "pch.h"
 #include "winrt_module_imports.h"
 #ifdef __INTELLISENSE__
 #include <cmath>
@@ -55,17 +55,17 @@ namespace winrt::XamlToolkit::WinUI::Controls::implementation
 		base_type::OnApplyTemplate();
 
 		// Register Events
-		if (!_isEnabledChangedToken)
-		{
-			_loadedToken = Loaded({ this, &SizerBase::SizerBase_Loaded });
-			_pointerEnteredToken = PointerEntered({ this, &SizerBase::SizerBase_PointerEntered });
-			_pointerExitedToken = PointerExited({ this, &SizerBase::SizerBase_PointerExited });
-			_pointerPressedToken = PointerPressed({ this, &SizerBase::SizerBase_PointerPressed });
-			_pointerReleasedToken = PointerReleased({ this, &SizerBase::SizerBase_PointerReleased });
-			_manipulationStartedToken = ManipulationStarted({ this, &SizerBase::SizerBase_ManipulationStarted });
-			_manipulationCompletedToken = ManipulationCompleted({ this, &SizerBase::SizerBase_ManipulationCompleted });
-			_isEnabledChangedToken = IsEnabledChanged({ this, &SizerBase::SizerBase_IsEnabledChanged });
-		}
+		_loadedRevoker = Loaded(winrt::auto_revoke, { this, &SizerBase::SizerBase_Loaded });
+		_pointerEnteredRevoker = PointerEntered(winrt::auto_revoke, { this, &SizerBase::SizerBase_PointerEntered });
+		_pointerExitedRevoker = PointerExited(winrt::auto_revoke, { this, &SizerBase::SizerBase_PointerExited });
+		_pointerPressedRevoker = PointerPressed(winrt::auto_revoke, { this, &SizerBase::SizerBase_PointerPressed });
+		_pointerReleasedRevoker = PointerReleased(winrt::auto_revoke, { this, &SizerBase::SizerBase_PointerReleased });
+		_pointerCanceledRevoker = PointerCanceled(winrt::auto_revoke, { this, &SizerBase::SizerBase_PointerCanceled });
+		_pointerCaptureLostRevoker = PointerCaptureLost(winrt::auto_revoke, { this, &SizerBase::SizerBase_PointerCaptureLost });
+		_manipulationStartedRevoker = ManipulationStarted(winrt::auto_revoke, { this, &SizerBase::SizerBase_ManipulationStarted });
+		_manipulationCompletedRevoker = ManipulationCompleted(winrt::auto_revoke, { this, &SizerBase::SizerBase_ManipulationCompleted });
+		_isEnabledChangedRevoker = IsEnabledChanged(winrt::auto_revoke, { this, &SizerBase::SizerBase_IsEnabledChanged });
+
 		// Trigger initial state transition based on if we're Enabled or not currently.
 		SizerBase_IsEnabledChanged(*this, nullptr);
 
@@ -81,7 +81,7 @@ namespace winrt::XamlToolkit::WinUI::Controls::implementation
 
 	void SizerBase::SizerBase_Loaded([[maybe_unused]] winrt::IInspectable const& sender, winrt::RoutedEventArgs const& e)
 	{
-		Loaded(_loadedToken);
+		_loadedRevoker.revoke();
 
 		overridable().OnLoaded(e);
 	}
@@ -94,7 +94,7 @@ namespace winrt::XamlToolkit::WinUI::Controls::implementation
 			const auto orientation = gripper->Orientation();
 			winrt::VisualStateManager::GoToState(sizerBase, orientation == winrt::Orientation::Vertical ? VerticalState : HorizontalState, true);
 
-			auto cursorByOrientation = orientation == winrt::Orientation::Vertical ? CursorEnum::SizeWestEast : CursorEnum::SizeNorthSouth;
+			auto cursorByOrientation = gripper->Orientation() == winrt::Orientation::Vertical ? CursorEnum::SizeWestEast : CursorEnum::SizeNorthSouth;
 
 			// See if there's been a cursor override, otherwise we'll pick
 			auto cursor = gripper->ReadLocalValue(CursorProperty);
@@ -216,6 +216,7 @@ namespace winrt::XamlToolkit::WinUI::Controls::implementation
 
 	void SizerBase::SizerBase_PointerReleased([[maybe_unused]] winrt::IInspectable const& sender, [[maybe_unused]] winrt::PointerRoutedEventArgs const& e)
 	{
+		ReleasePointerCapture(e.Pointer());
 		_pressed = false;
 
 		if (IsEnabled())
@@ -227,10 +228,34 @@ namespace winrt::XamlToolkit::WinUI::Controls::implementation
 	void SizerBase::SizerBase_PointerPressed([[maybe_unused]] winrt::IInspectable const& sender, [[maybe_unused]] winrt::PointerRoutedEventArgs const& e)
 	{
 		_pressed = true;
+		CapturePointer(e.Pointer());
 
 		if (IsEnabled())
 		{
 			winrt::VisualStateManager::GoToState(*this, PointerOverState, true);
+		}
+	}
+
+	void SizerBase::SizerBase_PointerCanceled([[maybe_unused]] winrt::IInspectable const& sender, winrt::PointerRoutedEventArgs const& e)
+	{
+		ReleasePointerCapture(e.Pointer());
+		_pressed = false;
+		_dragging = false;
+
+		if (IsEnabled())
+		{
+			winrt::VisualStateManager::GoToState(*this, _pointerEntered ? PointerOverState : NormalState, true);
+		}
+	}
+
+	void SizerBase::SizerBase_PointerCaptureLost([[maybe_unused]] winrt::IInspectable const& sender, [[maybe_unused]] winrt::PointerRoutedEventArgs const& e)
+	{
+		_pressed = false;
+		_dragging = false;
+
+		if (IsEnabled())
+		{
+			winrt::VisualStateManager::GoToState(*this, _pointerEntered ? PointerOverState : NormalState, true);
 		}
 	}
 
