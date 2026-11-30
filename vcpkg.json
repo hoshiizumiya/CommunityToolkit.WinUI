@@ -1,5 +1,3 @@
 {
-  "dependencies": [
-    "tree-sitter"
-  ]
+  "dependencies": []
 }

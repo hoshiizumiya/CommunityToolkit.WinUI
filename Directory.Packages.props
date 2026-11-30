@@ -17,5 +17,6 @@
   <!--  C# Project References  -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK.WinUI" Version="2.6.5" />
   </ItemGroup>
 </Project>
