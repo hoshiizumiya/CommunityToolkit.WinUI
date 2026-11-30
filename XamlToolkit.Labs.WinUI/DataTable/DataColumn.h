@@ -49,7 +49,9 @@ namespace winrt::XamlToolkit::Labs::WinUI::implementation
 
         void OnApplyTemplate();
 
-        void ColumnSizer_ManipulationStarted(winrt::Windows::Foundation::IInspectable const& sender, winrt::ManipulationStartedRoutedEventArgs const& e);
+        winrt::Size MeasureOverride(winrt::Size const& availableSize);
+
+        void DataColumn_Loaded(winrt::IInspectable const& sender, winrt::RoutedEventArgs const& e);
 
         void ColumnSizer_ManipulationDelta(winrt::Windows::Foundation::IInspectable const& sender, winrt::ManipulationDeltaRoutedEventArgs const& e);
 
@@ -58,18 +60,27 @@ namespace winrt::XamlToolkit::Labs::WinUI::implementation
     private:
         static void DesiredWidth_PropertyChanged(winrt::DependencyObject const& d, winrt::DependencyPropertyChangedEventArgs const& e);
 
-        void ApplyDesiredWidth(GridLength const& value);
+        void ApplyDesiredWidth();
+
+        winrt::XamlToolkit::Labs::WinUI::DataTable ParentTable();
+
+        void AttachColumnSizer();
+
+        void DetachColumnSizer();
+
+        void ColumnSizer_ManipulationStarting(winrt::IInspectable const&, winrt::ManipulationStartingRoutedEventArgs const& e);
 
         double _actualColumnWidth{ 0 };
-        bool _isInternalResizeUpdate{ false };
 
+        winrt::Microsoft::UI::Xaml::Controls::ContentPresenter _headerContent{ nullptr };
         winrt::XamlToolkit::WinUI::Controls::ContentSizer _columnSizer{ nullptr };
 
         winrt::weak_ref<winrt::XamlToolkit::Labs::WinUI::DataTable> _parent;
 
-        winrt::UIElement::ManipulationStarted_revoker _columnSizerManipulationStartedRevoker;
-        winrt::UIElement::ManipulationDelta_revoker _columnSizerManipulationDeltaRevoker;
-        winrt::UIElement::ManipulationCompleted_revoker _columnSizerManipulationCompletedRevoker;
+        winrt::event_token _columnSizerManipulationStartingToken{};
+        winrt::event_token _columnSizerManipulationStartedToken{};
+        winrt::event_token _columnSizerManipulationDeltaToken{};
+        winrt::event_token _columnSizerManipulationCompletedToken{};
 
         bool _isManipulationResizing{ false };
         double _resizeStartWidth{ 0 };
