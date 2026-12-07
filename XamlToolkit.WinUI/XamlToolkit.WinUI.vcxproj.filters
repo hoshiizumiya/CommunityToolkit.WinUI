@@ -171,6 +171,7 @@
     <ClInclude Include="Extensions\async_mutex.h">
       <Filter>Extensions</Filter>
     </ClInclude>
+    <ClInclude Include="Extensions\Foundation\EqualsHelper.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="XamlToolkit.WinUI.def" />
@@ -246,9 +247,13 @@
     <Midl Include="Triggers\UserHandPreferenceStateTrigger.idl">
       <Filter>Triggers</Filter>
     </Midl>
+    <Midl Include="Extensions\Foundation\PointExtensions.idl" />
+    <Midl Include="Extensions\Foundation\SizeExtensions.idl" />
+    <Midl Include="Extensions\Markup\BitmapIconExtension.idl" />
+    <Midl Include="Triggers\IsNotEqualStateTrigger.idl" />
   </ItemGroup>
   <ItemGroup>
-    <Natvis Include="$(MSBuildThisFileDirectory)..\..\natvis\wil.natvis" />
-    <Natvis Include="$(MSBuildThisFileDirectory)..\..\natvis\wil.natstepfilter" />
+    <Natvis Include="$(MSBuildThisFileDirectory)wil\natvis\wil.natvis" />
+    <Natvis Include="$(MSBuildThisFileDirectory)wil\natvis\wil.natstepfilter" />
   </ItemGroup>
 </Project>

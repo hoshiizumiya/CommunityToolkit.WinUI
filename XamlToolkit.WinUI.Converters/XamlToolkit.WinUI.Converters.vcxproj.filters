@@ -76,7 +76,7 @@
     <Text Include="readme.txt" />
   </ItemGroup>
   <ItemGroup>
-    <Natvis Include="$(MSBuildThisFileDirectory)..\..\natvis\wil.natvis" />
-    <Natvis Include="$(MSBuildThisFileDirectory)..\..\natvis\wil.natstepfilter" />
+    <Natvis Include="$(MSBuildThisFileDirectory)wil\natvis\wil.natvis" />
+    <Natvis Include="$(MSBuildThisFileDirectory)wil\natvis\wil.natstepfilter" />
   </ItemGroup>
 </Project>
