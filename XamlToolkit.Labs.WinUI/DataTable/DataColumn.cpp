@@ -4,6 +4,7 @@
 #if __has_include("DataColumn.g.cpp")
 #include "DataColumn.g.cpp"
 #endif
+#include "../Diagnostics/ToolkitProfilerTracing.h"
 #include "../../XamlToolkit.WinUI/common.h"
 #include "DataTable.h"
 
@@ -62,6 +63,14 @@ namespace winrt::XamlToolkit::Labs::WinUI::implementation
     DataColumn::DataColumn()
     {
         DefaultStyleKey(winrt::box_value(winrt::xaml_typename<class_type>()));
+        Loaded({ this, &DataColumn::DataColumn_Loaded });
+        Unloaded({ this, &DataColumn::DataColumn_Unloaded });
+        XAMLTOOLKIT_TRACE_OBJECT_CREATED(winrt::name_of<class_type>());
+    }
+
+    DataColumn::~DataColumn()
+    {
+        XAMLTOOLKIT_TRACE_OBJECT_DESTROYED(winrt::name_of<class_type>());
     }
 
     winrt::GridLength DataColumn::CurrentWidth() const
@@ -89,26 +98,12 @@ namespace winrt::XamlToolkit::Labs::WinUI::implementation
 
     void DataColumn::OnApplyTemplate()
     {
-        if (_columnSizer)
-        {
-            _columnSizer.TargetControl(nullptr);
-            _columnSizerManipulationStartedRevoker.revoke();
-            _columnSizerManipulationDeltaRevoker.revoke();
-            _columnSizerManipulationCompletedRevoker.revoke();
-        }
+        DetachColumnSizer();
 
         _headerContent = GetTemplateChild(L"PART_HeaderContent").try_as<winrt::Microsoft::UI::Xaml::Controls::ContentPresenter>();
         _columnSizer = GetTemplateChild(PartColumnSizer).try_as<winrt::XamlToolkit::WinUI::Controls::ContentSizer>();
 
-        if (_columnSizer)
-        {
-            // Keep ContentSizer's native manipulation recognizer, but explicitly
-            // disable its automatic FrameworkElement.Width assignment.
-            _columnSizer.TargetControl(nullptr);
-            _columnSizerManipulationStartedRevoker = _columnSizer.ManipulationStarted(winrt::auto_revoke, { this, &DataColumn::ColumnSizer_ManipulationStarted });
-            _columnSizerManipulationDeltaRevoker = _columnSizer.ManipulationDelta(winrt::auto_revoke, { this, &DataColumn::ColumnSizer_ManipulationDelta });
-            _columnSizerManipulationCompletedRevoker = _columnSizer.ManipulationCompleted(winrt::auto_revoke, { this, &DataColumn::ColumnSizer_ManipulationCompleted });
-        }
+        AttachColumnSizer();
 
         base_type::OnApplyTemplate();
     }

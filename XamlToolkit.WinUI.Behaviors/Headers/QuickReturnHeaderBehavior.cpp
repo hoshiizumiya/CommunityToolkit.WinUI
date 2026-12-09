@@ -21,7 +21,7 @@ namespace winrt::XamlToolkit::WinUI::Behaviors::implementation
 
 	void QuickReturnHeaderBehavior::Show()
 	{
-		if (_headerVisual && _scrollViewer && _animationProperties)
+		if (_headerVisual && _scrollViewer.get() && _animationProperties)
 		{
 			_animationProperties.InsertScalar(L"OffsetY", 0.0f);
 		}
@@ -33,7 +33,8 @@ namespace winrt::XamlToolkit::WinUI::Behaviors::implementation
 		{
 			_animationProperties.InsertScalar(L"OffsetY", 0.0f);
 
-			_viewChangedRevoker = _scrollViewer.ViewChanged(winrt::auto_revoke, { this, &QuickReturnHeaderBehavior::OnViewChanged });
+			auto scrollViewer = _scrollViewer.get();
+			_viewChangedRevoker = scrollViewer.ViewChanged(winrt::auto_revoke, { this, &QuickReturnHeaderBehavior::OnViewChanged });
 
 			auto compositor = _animationProperties.Compositor();
 			auto expressionAnimation = compositor.CreateExpressionAnimation(L"max(min(animationProps.OffsetY, -scrollProps.Translation.Y), 0)");
@@ -74,10 +75,12 @@ namespace winrt::XamlToolkit::WinUI::Behaviors::implementation
 
 	void QuickReturnHeaderBehavior::OnViewChanged([[maybe_unused]] winrt::IInspectable const& sender, [[maybe_unused]] winrt::ScrollViewerViewChangedEventArgs const& e)
 	{
-		if (!_animationProperties || !_scrollViewer) return;
+		auto scrollViewer = _scrollViewer.get();
+		auto header = AssociatedObject();
+		if (!_animationProperties || !scrollViewer || !header) return;
 
-		double headerHeight = AssociatedObject().ActualHeight();
-		const auto verticalOffset = _scrollViewer.VerticalOffset();
+		double headerHeight = header.ActualHeight();
+		const auto verticalOffset = scrollViewer.VerticalOffset();
 		if (_headerPosition + headerHeight < verticalOffset)
 		{
 			// scrolling down: move header down, so it is just above screen

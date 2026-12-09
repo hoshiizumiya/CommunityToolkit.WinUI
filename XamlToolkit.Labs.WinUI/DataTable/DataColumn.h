@@ -22,6 +22,8 @@ namespace winrt::XamlToolkit::Labs::WinUI::implementation
 
         DataColumn();
 
+        ~DataColumn();
+
         bool CanResize() const;
         void CanResize(bool value);
 
@@ -52,6 +54,10 @@ namespace winrt::XamlToolkit::Labs::WinUI::implementation
         winrt::Size MeasureOverride(winrt::Size const& availableSize);
 
         void DataColumn_Loaded(winrt::IInspectable const& sender, winrt::RoutedEventArgs const& e);
+
+        void DataColumn_Unloaded(winrt::IInspectable const& sender, winrt::RoutedEventArgs const& e);
+
+        void ColumnSizer_ManipulationStarted(winrt::IInspectable const& sender, winrt::ManipulationStartedRoutedEventArgs const& e);
 
         void ColumnSizer_ManipulationDelta(winrt::Windows::Foundation::IInspectable const& sender, winrt::ManipulationDeltaRoutedEventArgs const& e);
 
